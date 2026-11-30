@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>عجلة عباقرة الرياضيات - ثالث ثانوي</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@600;800;900&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Cairo', sans-serif;
+        }
+
+        body {
+            background: radial-gradient(circle at top right, #2b1055, #120428, #070114);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* خلفية نجوم متحركة */
+        .bg-glow {
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(255, 0, 128, 0.25), transparent 70%);
+            top: -100px;
+            left: -100px;
+            z-index: 0;
+            animation: floatGlow 8s infinite alternate ease-in-out;
+        }
+
+        .bg-glow-2 {
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(0, 242, 254, 0.2), transparent 70%);
+            bottom: -100px;
+            right: -100px;
+            z-index: 0;
+            animation: floatGlow 10s infinite alternate-reverse ease-in-out;
+        }
+
+        @keyframes floatGlow {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(40px, 40px) scale(1.2); }
+        }
+
+        .header {
+            z-index: 2;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 2.3rem;
+            font-weight: 900;
+            background: linear-gradient(90deg, #ff007f, #ffae00, #00f2fe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 4px 20px rgba(255, 0, 127, 0.3);
+        }
+
+        p.subtitle {
+            color: #c4b5fd;
+            font-size: 1.05rem;
+            margin-top: 5px;
+        }
+
+        .wheel-wrapper {
+            position: relative;
+            width: 370px;
+            height: 370px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 15px 0 30px;
+            z-index: 2;
+        }
+
+        /* إطار نيون خارجي للعجلة */
+        .wheel-ring {
+            position: absolute;
+            width: 390px;
+            height: 390px;
+            border-radius: 50%;
+            background: conic-gradient(#ff007f, #ffae00, #00f2fe, #7000ff, #ff007f);
+            animation: spinRing 6s linear infinite;
+            filter: blur(8px);
+            opacity: 0.8;
+        }
+
+        @keyframes spinRing {
+            100% { transform: rotate(360deg); }
+        }
+
+        /* مؤشر العجلة التفاعلي */
+        .pointer {
+            position: absolute;
+            top: -24px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 36px;
+            height: 46px;
+            background: linear-gradient(180deg, #fff, #ffd700);
+            clip-path: polygon(50% 100%, 0 0, 100% 0);
+            z-index: 20;
+            filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.8));
+            transform-origin: top center;
+            transition: transform 0.08s ease-out;
+        }
+
+        .pointer.tick {
+            transform: translateX(-50%) rotate(-25deg);
+        }
+
+        canvas#wheelCanvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            position: relative;
+            z-index: 10;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.6), 0 0 0 6px #1e1b4b;
+        }
+
+        .spin-btn {
+            z-index: 2;
+            background: linear-gradient(45deg, #ff007f, #7928ca, #00d2ff);
+            background-size: 200% 200%;
+            animation: gradientBtn 3s ease infinite;
+            color: white;
+            border: none;
+            padding: 15px 55px;
+            font-size: 1.4rem;
+            font-weight: 900;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(255, 0, 127, 0.5);
+            transition: transform 0.2s, box-shadow 0.2s;
+            letter-spacing: 0.5px;
+        }
+
+        @keyframes gradientBtn {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .spin-btn:hover:not(:disabled) {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 15px 35px rgba(0, 210, 255, 0.6);
+        }
+
+        .spin-btn:active:not(:disabled) {
+            transform: scale(0.96);
+        }
+
+        .spin-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            animation: none;
+        }
+
+        /* النافذة المنبثقة */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(7, 1, 20, 0.85);
+            backdrop-filter: blur(10px);
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: linear-gradient(145deg, rgba(30, 27, 75, 0.95), rgba(15, 10, 40, 0.98));
+            border: 2px solid #00f2fe;
+            border-radius: 24px;
+            max-width: 540px;
+            width: 100%;
+            padding: 35px 28px;
+            text-align: center;
+            box-shadow: 0 0 40px rgba(0, 242, 254, 0.4), inset 0 0 20px rgba(255, 0, 127, 0.2);
+            animation: bounceIn 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            position: relative;
+        }
+
+        @keyframes bounceIn {
+            0% { transform: scale(0.3) rotate(-5deg); opacity: 0; }
+            70% { transform: scale(1.05) rotate(1deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .badge {
+            display: inline-block;
+            background: linear-gradient(90deg, #ff007f, #ffae00);
+            color: #fff;
+            padding: 6px 20px;
+            border-radius: 30px;
+            font-weight: 800;
+            font-size: 0.95rem;
+            margin-bottom: 18px;
+            box-shadow: 0 4px 15px rgba(255, 0, 127, 0.4);
+        }
+
+        .question-text {
+            font-size: 1.35rem;
+            font-weight: 800;
+            line-height: 1.7;
+            margin-bottom: 25px;
+            color: #f8fafc;
+        }
+
+        .answer-box {
+            display: none;
+            background: rgba(0, 242, 254, 0.12);
+            border: 1.5px solid #00f2fe;
+            padding: 18px;
+            border-radius: 16px;
+            margin-bottom: 22px;
+            color: #7dd3fc;
+            font-size: 1.15rem;
+            line-height: 1.6;
+            animation: fadeInDown 0.4s ease;
+        }
+
+        .answer-box strong {
+            color: #ffd700;
+            display: block;
+            margin-bottom: 5px;
+            font-size: 1.2rem;
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn-show {
+            background: linear-gradient(45deg, #00f2fe, #4facfe);
+            color: #070114;
+            border: none;
+            padding: 12px 28px;
+            border-radius: 30px;
+            font-weight: 900;
+            cursor: pointer;
+            font-size: 1.05rem;
+            box-shadow: 0 5px 15px rgba(0, 242, 254, 0.4);
+            transition: transform 0.2s;
+        }
+
+        .btn-close {
+            background: linear-gradient(45deg, #ff007f, #ff5e62);
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            border-radius: 30px;
+            font-weight: 900;
+            cursor: pointer;
+            font-size: 1.05rem;
+            box-shadow: 0 5px 15px rgba(255, 0, 127, 0.4);
+            transition: transform 0.2s;
+        }
+
+        .btn-show:hover, .btn-close:hover {
+            transform: scale(1.06);
+        }
+
+        /* كانفاس الاحتفالات */
+        #confettiCanvas {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 99;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-glow"></div>
+    <div class="bg-glow-2"></div>
+    <canvas id="confettiCanvas"></canvas>
+
+    <div class="header">
+        <h1>⚡ عجلة عباقرة الرياضيات ⚡</h1>
+        <p class="subtitle">تحدي الذكاء الذهني • ثالث ثانوي (الفصل الدراسي الأول)</p>
+    </div>
+
+    <div class="wheel-wrapper">
+        <div class="wheel-ring"></div>
+        <div class="pointer" id="pointer"></div>
+        <canvas id="wheelCanvas" width="450" height="450"></canvas>
+    </div>
+
+    <button class="spin-btn" id="spinBtn" onclick="startSpin()">أطلق العجلة! 🚀</button>
+
+    <!-- نافذة السؤال -->
+    <div class="modal" id="questionModal">
+        <div class="modal-content">
+            <span class="badge" id="categoryBadge">القسم</span>
+            <p class="question-text" id="questionText">السؤال</p>
+            <div class="answer-box" id="answerBox">
+                <strong>💡 الحل الذهني:</strong>
+                <span id="answerText"></span>
+            </div>
+            <div class="modal-buttons">
+                <button class="btn-show" id="showAnsBtn" onclick="revealAnswer()">كشف الإجابة ✨</button>
+                <button class="btn-close" onclick="closeModal()">تحدٍ جديد 🔄</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // أسئلة رياضيات ثالث ثانوي (الفصل الأول) - تفكير عميق بدون ورقة وقلم
+        const segments = [
+            {
+                label: "الدوال العكسية",
+                color: "#FF007F",
+                question: "إذا كان منحنى الدالة f يمر بالنقطة (3 , -2)، وكان للدالة معكوس f⁻¹، فأي نقطة يمر بها منحنى المعكوس؟ وهل يتقاطعان دائماً على المستقيم y = x؟",
+                answer: "يمر بالنقطة (-2 , 3) بعكس الإحداثيات. ولا يتقاطعان دائماً على y = x (قد يتقاطعان خارجه في الدوال المتناقصة مثل f(x) = -x)."
+            },
+            {
+                label: "سلوك الطرفين",
+                color: "#FF6B00",
+                question: "تخيل دالة كثيرة حدود درجتها فردية ومعاملها الرئيسي سالب؛ إذا اتجهت x نحو سالب ما لا نهاية (-∞)، فأين يتجه منحنى الدالة؟",
+                answer: "يتجه نحو موجب ما لا نهاية (+∞)؛ لأن السالب مع الأس الفردي يعطي سالباً، وبضربه في المعامل السالب يصبح موجباً!"
+            },
+            {
+                label: "نهايات ذكية",
+                color: "#00B4D8",
+                question: "ما قيمة نهاية الدالة f(x) = |x| / x عندما تقترب x من الصفر؟ فكّر فيها بسرعة!",
+                answer: "النهاية غير موجودة! لأنها من اليمين تساوي (+1) ومن اليسار تساوي (-1)، واليمين لا يساوي اليسار."
+            },
+            {
+                label: "اللوغاريتمات",
+                color: "#7209B7",
+                question: "ذهنياً وبسرعة: ما قيمة المقدار log₂(32) + log₅(1) - ln(e³) ؟",
+                answer: "الناتج = 2! لأن: (2⁵=32 إذن 5) + (لوغاريتم الواحد دائماً 0) - (ln يلغي e فيبقى 3) ⬅ 5 + 0 - 3 = 2."
+            },
+            {
+                label: "القيم القصوى",
+                color: "#06D6A0",
+                question: "إذا كانت الدالة متزايدة تماماً على مجالها (مثل الدالة التكعيبية x³)، فكم عدد القيم العظمى والصغرى المحلية لها؟",
+                answer: "صفر! لا يوجد لها أي قيم عظمى أو صغرى محلية لأنها لا تغير اتجاهها من تزايد إلى تناقص أو العكس."
+            },
+            {
+                label: "المشتقات",
+                color: "#F72585",
+                question: "إذا كانت سرعة جسم ثابتة ولا تتغير مع الزمن، فكم تساوي مشتقة دالة السرعة (التسارع)؟",
+                answer: "تساوي صفراً! لأن مشتقة أي دالة ثابتة تساوي دائماً صفراً."
+            },
+            {
+                label: "عدم الاتصال",
+                color: "#3A86FF",
+                question: "في الدالة النسبية f(x) = (x² - 9) / (x - 3)، ما نوع عدم الاتصال عند x = 3؟ وكيف نزيله ذهنياً؟",
+                answer: "عدم اتصال قابل للإزالة (نقطي/فجوة). ونزيله بتعريف f(3) = 6 (لأن البسط يتحلل ويختصر ليبقى x + 3)."
+            },
+            {
+                label: "الدوال الزوجية",
+                color: "#FFBE0B",
+                question: "حاصل ضرب دالة زوجية في دالة فردية، هل ينتج دالة زوجية أم فردية أم ليست أياً منهما؟",
+                answer: "دالة فردية! (تذكر قاعدة الإشارات: موجب × سالب = سالب، تماماً مثل الدالة الزوجية × الفردية)."
+            }
+        ];
+
+        // نظام الصوت المدمج (Web Audio API)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playTickSound() {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.04);
+            gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.04);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.04);
+        }
+
+        function playWinSound() {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+            notes.forEach((freq, i) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + i * 0.09);
+                gain.gain.setValueAtTime(0.25, audioCtx.currentTime + i * 0.09);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + i * 0.09 + 0.4);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime + i * 0.09);
+                osc.stop(audioCtx.currentTime + i * 0.09 + 0.4);
+            });
+        }
+
+        function playRevealSound() {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.2);
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.25);
+        }
+
+        // رسم العجلة
+        const canvas = document.getElementById("wheelCanvas");
+        const ctx = canvas.getContext("2d");
+        const pointer = document.getElementById("pointer");
+        const spinBtn = document.getElementById("spinBtn");
+
+        const numSegments = segments.length;
+        const arcSize = (2 * Math.PI) / numSegments;
+        let currentAngle = 0;
+        let isSpinning = false;
+
+        function drawWheel() {
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = centerX - 10;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            for (let i = 0; i < numSegments; i++) {
+                const angle = currentAngle + i * arcSize;
+                
+                // رسم القطاع
+                ctx.beginPath();
+                ctx.fillStyle = segments[i].color;
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, angle, angle + arcSize);
+                ctx.closePath();
+                ctx.fill();
+
+                // حدود بيضاء لامعة بين الأقسام
+                ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                // النص
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                ctx.rotate(angle + arcSize / 2);
+                ctx.textAlign = "right";
+                ctx.fillStyle = "#ffffff";
+                ctx.shadowColor = "rgba(0,0,0,0.7)";
+                ctx.shadowBlur = 6;
+                ctx.font = "900 20px Cairo, sans-serif";
+                ctx.fillText(segments[i].label, radius - 26, 7);
+                ctx.restore();
+            }
+
+            // مسامير زينة على حواف العجلة
+            for (let i = 0; i < numSegments; i++) {
+                const pinAngle = currentAngle + i * arcSize;
+                const pinX = centerX + (radius - 10) * Math.cos(pinAngle);
+                const pinY = centerY + (radius - 10) * Math.sin(pinAngle);
+                ctx.beginPath();
+                ctx.arc(pinX, pinY, 5, 0, 2 * Math.PI);
+                ctx.fillStyle = "#ffd700";
+                ctx.fill();
+            }
+
+            // الدائرة المركزية الفخمة
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 34, 0, 2 * Math.PI);
+            ctx.fillStyle = "#120428";
+            ctx.fill();
+            ctx.lineWidth = 5;
+            ctx.strokeStyle = "#ffd700";
+            ctx.stroke();
+
+            ctx.fillStyle = "#ffd700";
+            ctx.font = "900 18px Cairo";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("∑π", centerX, centerY);
+        }
+
+        // حركة فيزيائية مخصصة للعجلة مع تزامن الصوت والمؤشر
+        function startSpin() {
+            if (isSpinning) return;
+            isSpinning = true;
+            spinBtn.disabled = true;
+
+            const spinDuration = 5000; // 5 ثوانٍ من الإثارة
+            const extraRotations = (Math.floor(Math.random() * 6) + 7) * 2 * Math.PI;
+            const randomStop = Math.random() * 2 * Math.PI;
+            const totalRotation = extraRotations + randomStop;
+            const startAngle = currentAngle;
+            const startTime = performance.now();
+
+            let lastSegmentIndex = -1;
+
+            function animate(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / spinDuration, 1);
+                
+                // منحنى تباطؤ احترافي (Ease Out Quint)
+                const easeOut = 1 - Math.pow(1 - progress, 5);
+                currentAngle = startAngle + totalRotation * easeOut;
+
+                drawWheel();
+
+                // حساب القسم الحالي تحت المؤشر لإصدار صوت التكة واهتزاز المؤشر
+                const normalizedAngle = (currentAngle % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+                const pointerPos = (1.5 * Math.PI - normalizedAngle + 2 * Math.PI) % (2 * Math.PI);
+                const currentSegmentIndex = Math.floor(pointerPos / arcSize);
+
+                if (currentSegmentIndex !== lastSegmentIndex) {
+                    playTickSound();
+                    pointer.classList.add("tick");
+                    setTimeout(() => pointer.classList.remove("tick"), 70);
+                    lastSegmentIndex = currentSegmentIndex;
+                }
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    isSpinning = false;
+                    spinBtn.disabled = false;
+                    playWinSound();
+                    fireConfetti();
+                    setTimeout(() => openModal(segments[currentSegmentIndex]), 350);
+                }
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        // التحكم بالنافذة المنبثقة
+        function openModal(item) {
+            document.getElementById("categoryBadge").innerText = item.label;
+            document.getElementById("questionText").innerText = item.question;
+            document.getElementById("answerText").innerText = item.answer;
+            document.getElementById("answerBox").style.display = "none";
+            document.getElementById("showAnsBtn").style.display = "inline-block";
+            document.getElementById("questionModal").style.display = "flex";
+        }
+
+        function revealAnswer() {
+            playRevealSound();
+            document.getElementById("answerBox").style.display = "block";
+            document.getElementById("showAnsBtn").style.display = "none";
+        }
+
+        function closeModal() {
+            document.getElementById("questionModal").style.display = "none";
+        }
+
+        // نظام القصاصات الاحتفالية (Confetti)
+        const confettiCanvas = document.getElementById("confettiCanvas");
+        const cCtx = confettiCanvas.getContext("2d");
+        let particles = [];
+
+        function resizeConfetti() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+        }
+        window.addEventListener("resize", resizeConfetti);
+        resizeConfetti();
+
+        function fireConfetti() {
+            const colors = ["#ff007f", "#00f2fe", "#ffd700", "#06d6a0", "#ff6b00", "#a855f7"];
+            for (let i = 0; i < 90; i++) {
+                particles.push({
+                    x: window.innerWidth / 2,
+                    y: window.innerHeight / 2 - 50,
+                    vx: (Math.random() - 0.5) * 18,
+                    vy: (Math.random() - 0.8) * 18,
+                    size: Math.random() * 8 + 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rotation: Math.random() * 360,
+                    vRot: (Math.random() - 0.5) * 12,
+                    alpha: 1
+                });
+            }
+            updateConfetti();
+        }
+
+        function updateConfetti() {
+            cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            particles.forEach((p, idx) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.45; // جاذبية
+                p.rotation += p.vRot;
+                p.alpha -= 0.012;
+
+                cCtx.save();
+                cCtx.translate(p.x, p.y);
+                cCtx.rotate((p.rotation * Math.PI) / 180);
+                cCtx.globalAlpha = Math.max(p.alpha, 0);
+                cCtx.fillStyle = p.color;
+                cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                cCtx.restore();
+
+                if (p.alpha <= 0) particles.splice(idx, 1);
+            });
+
+            if (particles.length > 0) requestAnimationFrame(updateConfetti);
+        }
+
+        drawWheel();
+    </script>
+</body>
+</html>
